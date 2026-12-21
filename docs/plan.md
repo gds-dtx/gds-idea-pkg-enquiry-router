@@ -44,7 +44,7 @@ the package is a separate, later decision.
   `keywords`, `not_covered`, `hierarchy: list[str]` (optional).
 - `AddressBook`: `schema_version`, `organisation`, `entries`. Validators: unique `team_slug`,
   slug format, at least one entry, non-empty `team` and `topics`, supported `schema_version`.
-- `Enquiry`: `input_type` (`pq` first), `reference` (required, e.g. UIN; for logging), `text`.
+- `Enquiry`: `input_type` (`pq` or `correspondence`; a label only, not used in the prompt), `reference` (required, e.g. UIN; for logging), `text`.
   The reference is never sent to the model.
 - `RoutingResult`: `reference` (copied from the enquiry by the package), `team_slug`
   (`str | None`; `None` means no team in the book fits), `reasoning`.

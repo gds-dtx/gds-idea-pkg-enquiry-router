@@ -12,6 +12,11 @@ def test_enquiry_takes_type_reference_and_text():
     assert enquiry.reference == "12345"
 
 
+@pytest.mark.parametrize("input_type", ["pq", "correspondence"])
+def test_enquiry_accepts_known_input_types(input_type):
+    assert Enquiry(input_type=input_type, reference="1", text="Hello").input_type == input_type
+
+
 def test_enquiry_rejects_unknown_input_type():
     with pytest.raises(ValidationError):
         Enquiry(input_type="tweet", reference="1", text="Hello")
