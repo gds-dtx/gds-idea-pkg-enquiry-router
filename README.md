@@ -1,10 +1,41 @@
 # gds-idea-pkg-enquiry-router
 
-Routes an enquiry (a parliamentary question to start with) to the one team in an address book
+Routes an enquiry (a parliamentary question or a letter) to the one team in an address book
 that should answer it, and scores routing accuracy against a labelled set of examples.
 
-Work in progress: the package has the models and the router. Evaluation and the command line are
-still to come. See [docs/plan.md](docs/plan.md).
+Work in progress: the package has the models, the router, eval cases and scoring. Running a whole
+evaluation in one call, comparing two runs and the command line are still to come. See [docs/plan.md](docs/plan.md).
+
+## Prerequisites
+
+- [uv](https://docs.astral.sh/uv/) for Python package management
+- [git](https://git-scm.com/)
+- [gitleaks](https://github.com/gitleaks/gitleaks) for pre-commit secret scanning (`brew install gitleaks`)
+
+## Getting started
+
+1. Clone the repository:
+
+   ```bash
+   git clone git@github.com:gds-dtx/gds-idea-pkg-enquiry-router.git
+   cd gds-idea-pkg-enquiry-router
+   ```
+
+2. Install dependencies:
+
+   ```bash
+   uv sync
+   ```
+
+3. Set up pre-commit hooks:
+
+   ```bash
+   uv run pre-commit install
+   ```
+
+   This is done automatically when the project is first scaffolded.
+   Pre-commit runs [ruff](https://docs.astral.sh/ruff/) on every commit
+   to auto-fix lint issues and enforce formatting.
 
 ## Usage
 
@@ -87,36 +118,38 @@ uv run python examples/try_it.py "To ask about funding for volunteer lifeboat cr
 
 Use `--model-id` and `--region` to try another model or region. They override the [settings](#settings) for that run.
 
-## Prerequisites
+## Evaluation
 
-- [uv](https://docs.astral.sh/uv/) for Python package management
-- [git](https://git-scm.com/)
-- [gitleaks](https://github.com/gitleaks/gitleaks) for pre-commit secret scanning (`brew install gitleaks`)
+Measure routing accuracy against your own labelled examples. The package holds no eval data: each project keeps its own file, and the text in it must already have had personal data removed.
 
-## Getting started
+An eval file is JSONL, one case per line ([example](examples/eval_cases.jsonl)):
 
-1. Clone the repository:
+```json
+{"case_id": "pq-001", "input_type": "pq", "text": "To ask the Secretary of State...", "expected_team_slug": "harbour-grants", "labelled_by": "jane.smith", "labelled_at": "2026-12-21", "notes": ""}
+```
 
-   ```bash
-   git clone git@github.com:gds-dtx/gds-idea-pkg-enquiry-router.git
-   cd gds-idea-pkg-enquiry-router
-   ```
+- `case_id` is unique in the file and is used as the enquiry's reference when the case is run.
+- `input_type` is `pq` or `correspondence`, and scores are reported per type.
+- `expected_team_slug` is one team, or `null` when no team should match. It must be written out.
+- `labelled_by`, `labelled_at` and `notes` are optional.
 
-2. Install dependencies:
+```python
+from pathlib import Path
 
-   ```bash
-   uv sync
-   ```
+from enquiry_router import AddressBook
+from enquiry_router.eval_cases import load_eval_cases
+from enquiry_router.scoring import score_results
 
-3. Set up pre-commit hooks:
+book = AddressBook.model_validate_json(Path("address_book.json").read_text())
+cases = load_eval_cases("eval_cases.jsonl")
+results = {...}  # {case_id: RoutingResult | RouterError}, from routing each case with EnquiryRouter(book)
+report = score_results(cases, results, book)
+print(report.summary())
+```
 
-   ```bash
-   uv run pre-commit install
-   ```
+A case whose label is not in the address book (for example a team that was renamed) is not scored. It is logged as a warning and listed at the top of `summary()`, and the accuracy leaves it out. A router error counts as wrong.
 
-   This is done automatically when the project is first scaffolded.
-   Pre-commit runs [ruff](https://docs.astral.sh/ruff/) on every commit
-   to auto-fix lint issues and enforce formatting.
+Running the router over every case in one call, and a command line, are still to come.
 
 ## Development
 
