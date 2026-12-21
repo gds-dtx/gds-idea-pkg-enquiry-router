@@ -15,7 +15,10 @@ from enquiry_router.prompts import render_enquiry, render_instructions
 
 
 class RouterError(Exception):
-    """The model could not give a valid answer, even after retries."""
+    """The model answered, but never with a valid answer, even after retries.
+
+    AWS and boto errors (throttling, missing credentials) are not wrapped. They propagate as they are.
+    """
 
 
 def build_output_model(address_book: AddressBook) -> type[BaseModel]:
@@ -51,7 +54,7 @@ class EnquiryRouter:
     def __init__(self, address_book: AddressBook, config: RouterConfig | None = None) -> None:
         config = config or RouterConfig()
         self._deps = RouterDeps(address_book=address_book)
-        self._agent = Agent(
+        self._agent: Agent[RouterDeps, BaseModel] = Agent(
             BedrockConverseModel(config.model_id, provider=BedrockProvider(region_name=config.region)),
             deps_type=RouterDeps,
             output_type=build_output_model(address_book),
@@ -63,7 +66,7 @@ class EnquiryRouter:
             return render_instructions(ctx.deps)
 
     @property
-    def agent(self) -> Agent:
+    def agent(self) -> Agent[RouterDeps, BaseModel]:
         """The underlying pydantic-ai agent, for `override` in tests."""
         return self._agent
 
@@ -74,7 +77,7 @@ class EnquiryRouter:
             The chosen team, or `team_slug=None` when no team fits, with the model's reasoning.
 
         Raises:
-            RouterError: If the model never gives a valid answer.
+            RouterError: If the model never gives a valid answer. Errors from AWS itself are not caught.
         """
         try:
             run = await self._agent.run(render_enquiry(enquiry), deps=self._deps)

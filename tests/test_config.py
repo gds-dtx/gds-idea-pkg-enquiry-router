@@ -47,9 +47,15 @@ def test_blank_values_are_rejected(monkeypatch):
         RouterConfig()
 
 
-def test_negative_retries_are_rejected():
+@pytest.mark.parametrize("retries", [-1, 11, 1000])
+def test_retries_outside_the_allowed_range_are_rejected(retries):
     with pytest.raises(ValidationError):
-        RouterConfig(retries=-1)
+        RouterConfig(retries=retries)
+
+
+def test_retries_can_be_zero_or_ten():
+    assert RouterConfig(retries=0).retries == 0
+    assert RouterConfig(retries=10).retries == 10
 
 
 def test_config_cannot_be_changed_once_made():

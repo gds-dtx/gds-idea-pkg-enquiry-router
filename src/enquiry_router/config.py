@@ -18,4 +18,4 @@ class RouterConfig(BaseSettings):
 
     model_id: str = Field(default="eu.anthropic.claude-sonnet-5-5", min_length=1, description="Bedrock model ID.")
     region: str = Field(default="eu-west-2", min_length=1, description="AWS region Bedrock is called in.")
-    retries: int = Field(default=3, ge=0, description="Times the model is asked again after an invalid answer.")
+    retries: int = Field(default=3, ge=0, le=10, description="Times the model is asked again after an invalid answer.")

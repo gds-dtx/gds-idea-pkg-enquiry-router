@@ -8,6 +8,8 @@ still to come. See [docs/plan.md](docs/plan.md).
 
 ## Usage
 
+Routing an enquiry gives a `RoutingResult`: the enquiry's `reference`, a `team_slug` (`None` when no team fits) and `reasoning`.
+
 ```python
 import asyncio
 
@@ -31,9 +33,7 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-A `RoutingResult` has the enquiry's `reference`, a `team_slug` (`None` when no team fits) and `reasoning`.
-
-- The model can only answer with a slug from the address book, or `no_match`. Any other answer is retried, then `RouterError` is raised.
+- The model can only answer with a slug from the address book, or `no_match`. Any other answer is retried, then `RouterError` is raised. Errors from AWS itself (throttling, missing credentials) are not wrapped and reach you as they are.
 - Build one `EnquiryRouter` per address book and reuse it.
 - The package never handles AWS credentials. It uses whatever AWS credentials are set up in your environment (for example `AWS_PROFILE`).
 
@@ -50,6 +50,8 @@ A `RoutingResult` has the enquiry's `reference`, a `team_slug` (`None` when no t
 Each value comes from the first of these that is set: an argument, the environment variable, then the default.
 
 ```python
+from enquiry_router import EnquiryRouter, RouterConfig
+
 router = EnquiryRouter(book, RouterConfig(region="eu-west-1"))
 ```
 
@@ -57,7 +59,7 @@ Changing a default changes routing behaviour, so it is a new package version. AW
 
 ### Testing code that uses the router
 
-Swap in a fake model with pydantic-ai's `override`, so no AWS call is made:
+Swap in a fake model with pydantic-ai's `override`, so no AWS call is made. Here `router` is the one built in the example above:
 
 ```python
 from pydantic_ai.models.test import TestModel
