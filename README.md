@@ -3,8 +3,8 @@
 Routes an enquiry (a parliamentary question or a letter) to the one team in an address book
 that should answer it, and scores routing accuracy against a labelled set of examples.
 
-Work in progress: the package has the models, the router, and evaluation. Comparing two runs and the
-command line are still to come. See [docs/plan.md](docs/plan.md).
+Work in progress: the package has the models, the router, evaluation and comparison. The command
+line is still to come. See [docs/plan.md](docs/plan.md).
 
 ## Prerequisites
 
@@ -153,7 +153,22 @@ report.save("report.json")  # EvalReport.load("report.json") reads it back
 
 A case whose label is not in the address book (for example a team that was renamed) is not scored. It is logged as a warning and listed at the top of `summary()`, and the accuracy leaves it out. A router error (the model never gave a valid answer) counts as wrong. An AWS error, such as missing credentials or throttling, stops the run instead, so it cannot look like bad routing.
 
-Comparing two reports and a command line are still to come.
+### Comparing two runs
+
+To test a change (a new address book, a new package version or another model), save a report before and after and compare them:
+
+```python
+from enquiry_router.comparison import compare
+from enquiry_router.scoring import EvalReport
+
+comparison = compare(EvalReport.load("baseline.json"), EvalReport.load("candidate.json"))
+print(comparison.summary())
+```
+
+The comparison shows the change in accuracy overall and per input type, and lists the cases that were fixed, the cases that broke, and wrong cases that are now wrong in a different way. It also lists exactly what differs between the runs (model, region, retries, package version, address book and eval cases), so you can tell what caused a change.
+
+Only cases that are in both reports, with the same label, are compared. Cases that are in only one report are listed by id at the end of the summary. If the two reports used different eval cases, or a label changed, or a report has no run details, the summary opens with a warning, because the scores are then not like for like.
+
 
 ## Development
 
