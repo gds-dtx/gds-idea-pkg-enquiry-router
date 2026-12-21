@@ -3,13 +3,17 @@
 Routes an enquiry (a parliamentary question to start with) to the one team in an address book
 that should answer it, and scores routing accuracy against a labelled set of examples.
 
-Work in progress: so far the package has the address book, enquiry and result models. Routing and
-evaluation are still to come. See [docs/plan.md](docs/plan.md).
+Work in progress: the package has the models and the router. Evaluation and the command line are
+still to come. See [docs/plan.md](docs/plan.md).
 
-## Models
+## Usage
+
+Routing an enquiry gives a `RoutingResult`: the enquiry's `reference`, a `team_slug` (`None` when no team fits) and `reasoning`.
 
 ```python
-from enquiry_router import AddressBook, AddressBookEntry, Enquiry, RoutingResult
+import asyncio
+
+from enquiry_router import AddressBook, AddressBookEntry, Enquiry, EnquiryRouter
 
 book = AddressBook(
     organisation="Example Department",
@@ -18,9 +22,51 @@ book = AddressBook(
     ],
 )
 enquiry = Enquiry(input_type="pq", reference="12345", text="To ask the Secretary of State about grants.")
+
+
+async def main() -> None:
+    router = EnquiryRouter(book)
+    result = await router.route(enquiry)
+    print(result.team_slug, result.reasoning)
+
+
+asyncio.run(main())
 ```
 
-A `RoutingResult` has the enquiry's `reference`, a `team_slug` (`None` when no team fits) and `reasoning`.
+- The model can only answer with a slug from the address book, or `no_match`. Any other answer is retried, then `RouterError` is raised. Errors from AWS itself (throttling, missing credentials) are not wrapped and reach you as they are.
+- Build one `EnquiryRouter` per address book and reuse it.
+- The package never handles AWS credentials. It uses whatever AWS credentials are set up in your environment (for example `AWS_PROFILE`).
+
+### Settings
+
+`RouterConfig` holds the model, region and retries. Every project gets the same defaults, so routing matches everywhere:
+
+| Setting | Default | Environment variable |
+|---|---|---|
+| `model_id` | `eu.anthropic.claude-sonnet-5-5` | `ENQUIRY_ROUTER_MODEL_ID` |
+| `region` | `eu-west-2` | `ENQUIRY_ROUTER_REGION` |
+| `retries` | `3` | `ENQUIRY_ROUTER_RETRIES` |
+
+Each value comes from the first of these that is set: an argument, the environment variable, then the default.
+
+```python
+from enquiry_router import EnquiryRouter, RouterConfig
+
+router = EnquiryRouter(book, RouterConfig(region="eu-west-1"))
+```
+
+Changing a default changes routing behaviour, so it is a new package version. AWS credentials are not part of the config; they come from your environment.
+
+### Testing code that uses the router
+
+Swap in a fake model with pydantic-ai's `override`, so no AWS call is made. Here `router` is the one built in the example above:
+
+```python
+from pydantic_ai.models.test import TestModel
+
+with router.agent.override(model=TestModel()):
+    ...
+```
 
 ## Prerequisites
 
