@@ -13,6 +13,8 @@ It contains an underscore, which a team slug can never contain, so it cannot cla
 
 SCHEMA_VERSION = 1
 
+InputType = Literal["pq"]
+
 NonEmptyStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 TeamSlug = Annotated[str, StringConstraints(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$", max_length=80)]
 
@@ -53,7 +55,7 @@ class Enquiry(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    input_type: Literal["pq"]
+    input_type: InputType
     reference: NonEmptyStr
     text: NonEmptyStr
 
