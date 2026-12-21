@@ -7,6 +7,6 @@ from enquiry_router.models import AddressBook
 
 @dataclass(frozen=True)
 class RouterDeps:
-    """What the prompt and output checks are built from. The same for every type of enquiry."""
+    """What the prompt is built from. The same for every type of enquiry."""
 
     address_book: AddressBook

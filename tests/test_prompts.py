@@ -47,13 +47,14 @@ def test_instructions_include_every_slug_and_the_no_match_option():
 
     assert "[grants]" in text
     assert "[media]" in text
-    assert NO_MATCH in text
+    assert f'"{NO_MATCH}"' in text
 
 
-def test_instructions_are_the_same_for_every_type_of_enquiry():
+def test_instructions_do_not_name_a_type_of_enquiry():
     text = render_instructions(RouterDeps(address_book=BOOK))
 
     assert "parliamentary" not in text
+    assert "correspondence" not in text
 
 
 def test_instructions_end_with_the_address_book():

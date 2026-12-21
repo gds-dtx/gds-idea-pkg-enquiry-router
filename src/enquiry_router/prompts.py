@@ -34,7 +34,7 @@ def render_instructions(deps: RouterDeps) -> str:
         "An enquiry can be a question, a request or a letter. Use only the address book below.\n"
         "\n"
         "- Choose exactly one team and give its slug: the text in square brackets after the team name.\n"
-        f"- If no team in the address book fits, give {NO_MATCH}. Do not pick a team that is only a loose fit.\n"
+        f'- If no team in the address book fits, give "{NO_MATCH}". Do not pick a team that is only a loose fit.\n'
         "- Explain your choice in two or three sentences, referring to the team's topics.\n"
         "\n"
         f"{render_address_book(deps.address_book)}\n"
