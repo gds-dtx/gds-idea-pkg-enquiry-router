@@ -42,11 +42,13 @@ class ScoreComparison(BaseModel):
     @computed_field
     @property
     def baseline_accuracy(self) -> float | None:
+        """Share of compared cases the baseline got right, or None when nothing was compared."""
         return self.baseline_correct / self.compared if self.compared else None
 
     @computed_field
     @property
     def candidate_accuracy(self) -> float | None:
+        """Share of compared cases the candidate got right, or None when nothing was compared."""
         return self.candidate_correct / self.compared if self.compared else None
 
     @computed_field
@@ -75,6 +77,7 @@ class ReportComparison(BaseModel):
     warnings: list[str]
 
     def changes_of(self, kind: ChangeKind) -> list[CaseChange]:
+        """The changed cases of one kind: fixed, broke or still_wrong_different."""
         return [change for change in self.changes if change.kind == kind]
 
     def summary(self) -> str:
@@ -105,6 +108,10 @@ class ReportComparison(BaseModel):
         if self.not_comparable:
             lines += ["", f"Not compared: {len(self.not_comparable)}"]
             lines += [f"  {case_id}: {reason}" for case_id, reason in self.not_comparable.items()]
+        if self.only_in_baseline:
+            lines += ["", f"Only in the baseline report: {', '.join(self.only_in_baseline)}"]
+        if self.only_in_candidate:
+            lines += ["", f"Only in the candidate report: {', '.join(self.only_in_candidate)}"]
         return "\n".join(lines)
 
 
@@ -135,12 +142,15 @@ def compare(baseline: EvalReport, candidate: EvalReport) -> ReportComparison:
         reason = _why_not_comparable(before, after)
         if reason:
             not_comparable[case_id] = reason
-            label_changes += before.expected_team_slug != after.expected_team_slug
+            if before.expected_team_slug != after.expected_team_slug:
+                label_changes += 1
             continue
         for score in (overall, by_input_type.setdefault(before.input_type, ScoreComparison())):
             score.compared += 1
-            score.baseline_correct += before.status == "correct"
-            score.candidate_correct += after.status == "correct"
+            if before.status == "correct":
+                score.baseline_correct += 1
+            if after.status == "correct":
+                score.candidate_correct += 1
         kind = _change_kind(before, after)
         if kind:
             changes.append(
@@ -171,6 +181,7 @@ def compare(baseline: EvalReport, candidate: EvalReport) -> ReportComparison:
             only_in_baseline=only_in_baseline,
             only_in_candidate=only_in_candidate,
             label_changes=label_changes,
+            not_comparable=len(not_comparable),
         ),
     )
 
@@ -220,11 +231,13 @@ def _warnings(
     only_in_baseline: list[str],
     only_in_candidate: list[str],
     label_changes: int,
+    not_comparable: int,
 ) -> list[str]:
     warnings = []
     if baseline.run is None or candidate.run is None:
         warnings.append("a report has no run details, so it is not possible to tell what differs between the runs.")
     elif baseline.run.eval_cases_hash != candidate.run.eval_cases_hash:
+        # Only checked when both reports have run details; otherwise the warning above already covers it.
         warnings.append(
             f"the eval cases are different in the two reports. Scores below are for the {compared} cases "
             "both scored with the same label, not for either full set."
@@ -236,6 +249,9 @@ def _warnings(
         )
     if label_changes:
         warnings.append(f"{label_changes} cases have a different label in each report and were not compared.")
+    stale = not_comparable - label_changes
+    if stale:
+        warnings.append(f"{stale} cases were not compared because their label is not in an address book.")
     return warnings
 
 

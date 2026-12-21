@@ -167,9 +167,8 @@ print(comparison.summary())
 
 The comparison shows the change in accuracy overall and per input type, and lists the cases that were fixed, the cases that broke, and wrong cases that are now wrong in a different way. It also lists exactly what differs between the runs (model, region, retries, package version, address book and eval cases), so you can tell what caused a change.
 
-Only cases that are in both reports, with the same label, are compared. If the two reports used different eval cases, or a label changed, or a report has no run details, the summary opens with a warning, because the scores are then not like for like.
+Only cases that are in both reports, with the same label, are compared. Cases that are in only one report are listed by id at the end of the summary. If the two reports used different eval cases, or a label changed, or a report has no run details, the summary opens with a warning, because the scores are then not like for like.
 
-A command line is still to come.
 
 ## Development
 

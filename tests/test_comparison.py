@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from enquiry_router.comparison import compare
+from enquiry_router.comparison import _COMPARED_RUN_FIELDS, compare
 from enquiry_router.eval_cases import EvalCase
 from enquiry_router.models import AddressBook, AddressBookEntry, RoutingResult
 from enquiry_router.router import RouterError
@@ -186,6 +186,7 @@ def test_a_stale_label_in_one_report_is_not_compared():
 
     assert comparison.not_comparable["a"] == "the label is not in the candidate address book"
     assert "c" in comparison.not_comparable  # also labelled grants
+    assert comparison.warnings == ["2 cases were not compared because their label is not in an address book."]
 
 
 def test_a_report_without_run_details_gives_a_warning():
@@ -216,3 +217,26 @@ def test_summary_shows_scores_and_the_cases_that_moved():
     assert "  b: expected media, was grants, now media" in summary
     assert "Broke (correct before, wrong now): 1" in summary
     assert "  a: expected grants, was grants, now media" in summary
+
+
+def test_every_run_detail_is_either_compared_or_deliberately_ignored():
+    ignored = {"run_at", "run_by"}
+
+    assert set(RunDetails.model_fields) == set(_COMPARED_RUN_FIELDS) | ignored
+
+
+def test_the_summary_lists_the_cases_that_are_only_in_one_report():
+    more_cases = [*CASES, case("e", "media")]
+    answers = {
+        "a": result("a", "grants"),
+        "b": result("b", "grants"),
+        "c": result("c", "media"),
+        "d": result("d", None),
+        "e": result("e", "media"),
+    }
+    candidate = report(more_cases, answers)
+
+    summary = compare(baseline_report(), candidate).summary()
+
+    assert "Only in the candidate report: e" in summary
+    assert "Only in the baseline report" not in summary
