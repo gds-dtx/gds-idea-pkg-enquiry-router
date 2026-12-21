@@ -70,7 +70,7 @@ with router.agent.override(model=TestModel()):
 
 ## Try it
 
-[examples/address_book.json](examples/address_book.json) is a fictional address book (a Department for Coasts and Waterways) with some deliberately close teams, such as harbour grants and lifeboat funding.
+These examples need a clone of this repository. [examples/address_book.json](examples/address_book.json) is a fictional address book (a Department for Coasts and Waterways) with some deliberately close teams, such as harbour grants and lifeboat funding.
 
 See exactly what the model is sent. This needs no AWS access:
 

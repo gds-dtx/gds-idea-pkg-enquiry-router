@@ -15,6 +15,7 @@ import asyncio
 import os
 from pathlib import Path
 
+# Must be set before pydantic-ai is imported, or the banner still prints.
 os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
 
 from enquiry_router import AddressBook, Enquiry, EnquiryRouter, RouterConfig
@@ -53,7 +54,7 @@ def main() -> None:
         print(render_instructions(RouterDeps(address_book=book)))
         return
     overrides = {"model_id": args.model_id, "region": args.region}
-    config = RouterConfig(**{name: value for name, value in overrides.items() if value})
+    config = RouterConfig(**{name: value for name, value in overrides.items() if value is not None})
     asyncio.run(route_all(book, args.text or SAMPLES, config))
 
 
