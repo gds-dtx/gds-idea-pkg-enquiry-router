@@ -78,14 +78,14 @@ See exactly what the model is sent. This needs no AWS access:
 uv run python examples/try_it.py --show-prompt
 ```
 
-Route the sample questions, or your own. This calls Bedrock, so it needs AWS credentials and a region (from your profile or `AWS_REGION`):
+Route the sample questions, or your own. This calls Bedrock, so it needs AWS credentials in your shell:
 
 ```bash
-uv run --group examples python examples/try_it.py
-uv run --group examples python examples/try_it.py "To ask about funding for volunteer lifeboat crews."
+uv run python examples/try_it.py
+uv run python examples/try_it.py "To ask about funding for volunteer lifeboat crews."
 ```
 
-Use `--model` to try a different pydantic-ai model.
+Use `--model-id` and `--region` to try another model or region. They override the [settings](#settings) for that run.
 
 ## Prerequisites
 

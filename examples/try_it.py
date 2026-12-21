@@ -4,10 +4,10 @@ Show the prompt the model is sent (no AWS access needed):
 
     uv run python examples/try_it.py --show-prompt
 
-Route the sample questions, or your own text (needs AWS credentials and a region for Bedrock):
+Route the sample questions, or your own text (needs AWS credentials for Bedrock):
 
-    uv run --group examples python examples/try_it.py
-    uv run --group examples python examples/try_it.py "To ask about the lifeboat crews."
+    uv run python examples/try_it.py
+    uv run python examples/try_it.py "To ask about the lifeboat crews."
 """
 
 import argparse
@@ -17,11 +17,10 @@ from pathlib import Path
 
 os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
 
-from enquiry_router import AddressBook, Enquiry, EnquiryRouter
+from enquiry_router import AddressBook, Enquiry, EnquiryRouter, RouterConfig
 from enquiry_router.deps import RouterDeps
 from enquiry_router.prompts import render_instructions
 
-DEFAULT_MODEL = "bedrock:eu.anthropic.claude-sonnet-5-5"
 ADDRESS_BOOK = Path(__file__).parent / "address_book.json"
 
 SAMPLES = [
@@ -32,8 +31,8 @@ SAMPLES = [
 ]
 
 
-async def route_all(book: AddressBook, texts: list[str], model: str) -> None:
-    router = EnquiryRouter(book, model)
+async def route_all(book: AddressBook, texts: list[str], config: RouterConfig) -> None:
+    router = EnquiryRouter(book, config)
     for number, text in enumerate(texts, start=1):
         result = await router.route(Enquiry(input_type="pq", reference=f"example-{number}", text=text))
         print(f"{text}\n  -> {result.team_slug or 'no match'}\n  {result.reasoning}\n")
@@ -42,7 +41,8 @@ async def route_all(book: AddressBook, texts: list[str], model: str) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("text", nargs="*", help="Enquiry text to route. Defaults to some sample questions.")
-    parser.add_argument("--model", default=DEFAULT_MODEL, help=f"pydantic-ai model (default: {DEFAULT_MODEL})")
+    parser.add_argument("--model-id", help="Bedrock model ID (default: the package default).")
+    parser.add_argument("--region", help="AWS region (default: the package default).")
     parser.add_argument(
         "--show-prompt", action="store_true", help="Print the instructions the model is sent, then stop."
     )
@@ -52,7 +52,9 @@ def main() -> None:
     if args.show_prompt:
         print(render_instructions(RouterDeps(address_book=book)))
         return
-    asyncio.run(route_all(book, args.text or SAMPLES, args.model))
+    overrides = {"model_id": args.model_id, "region": args.region}
+    config = RouterConfig(**{name: value for name, value in overrides.items() if value})
+    asyncio.run(route_all(book, args.text or SAMPLES, config))
 
 
 if __name__ == "__main__":

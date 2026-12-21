@@ -108,9 +108,6 @@ dev = [
     { name = "pytest" },
     { name = "ruff" },
 ]
-examples = [
-    { name = "pydantic-ai-slim", extra = ["bedrock"] },
-]
 
 [package.metadata]
 requires-dist = [
@@ -125,7 +122,6 @@ dev = [
     { name = "pytest", specifier = ">=9.0.0" },
     { name = "ruff", specifier = ">=0.14.0" },
 ]
-examples = [{ name = "pydantic-ai-slim", extras = ["bedrock"], specifier = ">=2.83.0" }]
 
 [[package]]
 name = "genai-prices"
