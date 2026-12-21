@@ -1,0 +1,61 @@
+[project]
+name = "gds-idea-pkg-enquiry-router"
+description = "TODO: add description"
+readme = "README.md"
+authors = [
+    { name = "David Gillespie", email = "david.gillespie@digital.cabinet-office.gov.uk" }
+]
+requires-python = ">=3.11"
+dependencies = []
+dynamic = ["version"]
+
+[build-system]
+requires = ["hatchling", "hatch-vcs"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+source = "vcs"
+
+[tool.hatch.build.hooks.vcs]
+version-file = "src/enquiry_router/_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/enquiry_router"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+exclude = ["src/enquiry_router/_version.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "N"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["enquiry_router"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers", "--strict-config"]
+markers = ["integration: tests that require external services"]
+
+
+[tool.gds-idea-app-kit]
+framework = "python"
+app_name = "enquiry-router"
+tool_version = "0.7.6.dev0+g9eb777549.d20261221"
+org = "gds-dtx"
+
+[tool.gds-idea-app-kit.files]
+LICENCE = "sha256:21cc325b3181cb748845827425d37ce04b3dc563835bbf50fafbc56a5eb68c48"
+".github/workflows/techdebt.yml" = "sha256:a2faf2c07f6d9bda2f5056036b034444203dbf9df39c655a2e19988629459555"
+".github/CODEOWNERS" = "sha256:1bb0280a8aadbdccbcd9cccbb5539ec55c7d1478b3d105f96b04e50215f390c9"
+".github/workflows/ci.yml" = "sha256:4defd75f4ab086c987b472619baf74011ed23e925fe2b6720d1207eebbdef741"
+".github/dependabot.yml" = "sha256:8472c537c3808394c9200ac7f67e61ce565981583c6f7f381339f1df255fb318"
+".pre-commit-config.yaml" = "sha256:376617ea56a3e3b6691e423e33c1faeff299e95205c54208bbd3b3a5c619bd57"
+".github/workflows/release.yml" = "sha256:94eee629a4ae90cfb9618f49bcb5e60a26eb6bd0f662ea9d47fdf7b84eebe496"
+[dependency-groups]
+dev = [
+    "pre-commit>=4.7.0",
+    "pytest>=9.0.0",
+    "ruff>=0.14.0",
+]
