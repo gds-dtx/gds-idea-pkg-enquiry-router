@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "organisation": "Department for Coasts and Waterways (fictional)",
+  "entries": [
+    {
+      "team_slug": "harbour-grants",
+      "team": "Harbour Grants Team",
+      "topics": "Grants to ports and harbour authorities for dredging, quay repairs and new equipment.",
+      "keywords": ["harbour grant", "port funding", "dredging", "quay"],
+      "not_covered": "Funding for lifeboat charities and the Coastal Rescue Service.",
+      "hierarchy": ["Ports and Shipping", "Port Investment"]
+    },
+    {
+      "team_slug": "lifeboat-funding",
+      "team": "Lifeboat Funding Team",
+      "topics": "Funding and oversight of the Coastal Rescue Service and volunteer lifeboat charities.",
+      "keywords": ["lifeboat", "coastal rescue", "volunteer crews"],
+      "not_covered": "Grants to ports and harbours.",
+      "hierarchy": ["Coast and Beaches", "Rescue Services"]
+    },
+    {
+      "team_slug": "maritime-safety",
+      "team": "Maritime Safety Team",
+      "topics": "Safety rules for ships and boats, lighthouse maintenance and navigation warnings.",
+      "keywords": ["ship safety", "lighthouse", "navigation", "inspections"],
+      "not_covered": "Ferry timetables and subsidies.",
+      "hierarchy": ["Ports and Shipping", "Safety and Standards"]
+    },
+    {
+      "team_slug": "ferry-services",
+      "team": "Ferry Services Team",
+      "topics": "Subsidies, timetables and accessibility for island ferry routes.",
+      "keywords": ["ferry", "island routes", "ferry subsidy"],
+      "not_covered": "Safety inspections of ferries, which belong to Maritime Safety.",
+      "hierarchy": ["Ports and Shipping", "Island Connections"]
+    },
+    {
+      "team_slug": "canal-restoration",
+      "team": "Canal Restoration Unit",
+      "topics": "Restoring and maintaining the inland canal network: locks, bridges, towpaths and reservoirs.",
+      "keywords": ["canal", "towpath", "locks", "restoration"],
+      "not_covered": "Boat licences, mooring and boater fees.",
+      "hierarchy": ["Inland Waterways", "Canal Assets"]
+    },
+    {
+      "team_slug": "canal-boaters",
+      "team": "Boater Licensing Team",
+      "topics": "Licences for canal boats, residential moorings and boater fees.",
+      "keywords": ["boat licence", "mooring", "liveaboard", "boater fees"],
+      "not_covered": "Repair or restoration of canal structures.",
+      "hierarchy": ["Inland Waterways", "Boater Services"]
+    },
+    {
+      "team_slug": "bathing-water-quality",
+      "team": "Bathing Water Quality Team",
+      "topics": "Testing and classifying bathing waters, and the annual beach awards.",
+      "keywords": ["bathing water", "beach award", "water testing"],
+      "not_covered": "Sewage and river pollution policy, which belongs to another department.",
+      "hierarchy": ["Coast and Beaches", "Beach Standards"]
+    },
+    {
+      "team_slug": "coastal-erosion",
+      "team": "Coastal Erosion Team",
+      "topics": "Sea defences, managed retreat and coastal flood barriers.",
+      "keywords": ["erosion", "sea wall", "flood barrier", "managed retreat"],
+      "not_covered": "Regeneration of piers and promenades.",
+      "hierarchy": ["Coast and Beaches", "Coastal Resilience"]
+    },
+    {
+      "team_slug": "seaside-tourism",
+      "team": "Seaside Tourism Team",
+      "topics": "Promoting coastal resorts, seasonal worker schemes and regeneration of piers and promenades.",
+      "keywords": ["resort", "pier", "promenade", "seasonal workers"],
+      "not_covered": "Sea defences and flood barriers.",
+      "hierarchy": ["Coast and Beaches", "Seaside Economy"]
+    },
+    {
+      "team_slug": "shellfish-licences",
+      "team": "Shellfish Licensing Team",
+      "topics": "Licences for harvesting shellfish such as cockles, mussels and oysters.",
+      "keywords": ["shellfish", "cockles", "oysters", "harvesting licence"],
+      "not_covered": "Fishing quotas for fish at sea, which belong to another department.",
+      "hierarchy": ["Coast and Beaches", "Shoreline Harvesting"]
+    }
+  ]
+}

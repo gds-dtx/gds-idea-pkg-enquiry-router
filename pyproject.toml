@@ -63,3 +63,6 @@ dev = [
     "pytest>=9.0.0",
     "ruff>=0.14.0",
 ]
+examples = [
+    "pydantic-ai-slim[bedrock]>=2.83.0",
+]

@@ -68,6 +68,25 @@ with router.agent.override(model=TestModel()):
     ...
 ```
 
+## Try it
+
+[examples/address_book.json](examples/address_book.json) is a fictional address book (a Department for Coasts and Waterways) with some deliberately close teams, such as harbour grants and lifeboat funding.
+
+See exactly what the model is sent. This needs no AWS access:
+
+```bash
+uv run python examples/try_it.py --show-prompt
+```
+
+Route the sample questions, or your own. This calls Bedrock, so it needs AWS credentials in your shell:
+
+```bash
+uv run --group examples python examples/try_it.py
+uv run --group examples python examples/try_it.py "To ask about funding for volunteer lifeboat crews."
+```
+
+Use `--model` to try a different pydantic-ai model.
+
 ## Prerequisites
 
 - [uv](https://docs.astral.sh/uv/) for Python package management
