@@ -43,21 +43,21 @@ def test_address_book_without_organisation_has_no_organisation_line():
 
 
 def test_instructions_include_every_slug_and_the_no_match_option():
-    text = render_instructions(RouterDeps(address_book=BOOK, input_type="pq"))
+    text = render_instructions(RouterDeps(address_book=BOOK))
 
     assert "[grants]" in text
     assert "[media]" in text
     assert NO_MATCH in text
 
 
-def test_instructions_name_the_kind_of_enquiry():
-    text = render_instructions(RouterDeps(address_book=BOOK, input_type="pq"))
+def test_instructions_are_the_same_for_every_type_of_enquiry():
+    text = render_instructions(RouterDeps(address_book=BOOK))
 
-    assert "The enquiry will be a parliamentary question." in text
+    assert "parliamentary" not in text
 
 
 def test_instructions_end_with_the_address_book():
-    text = render_instructions(RouterDeps(address_book=BOOK, input_type="pq"))
+    text = render_instructions(RouterDeps(address_book=BOOK))
 
     assert text.endswith(render_address_book(BOOK) + "\n")
 
@@ -67,5 +67,5 @@ def test_enquiry_prompt_has_the_text_but_not_the_reference():
 
     prompt = render_enquiry(enquiry)
 
-    assert prompt == "Route this parliamentary question:\n\nTo ask about arts funding."
+    assert prompt == "Route this enquiry:\n\nTo ask about arts funding."
     assert "UIN-98765" not in prompt

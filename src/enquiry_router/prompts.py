@@ -1,9 +1,7 @@
 """Text the routing model is given. Plain functions, so the prompt can be tested without a model."""
 
 from enquiry_router.deps import RouterDeps
-from enquiry_router.models import NO_MATCH, AddressBook, AddressBookEntry, Enquiry, InputType
-
-_ENQUIRY_KINDS: dict[InputType, str] = {"pq": "parliamentary question"}
+from enquiry_router.models import NO_MATCH, AddressBook, AddressBookEntry, Enquiry
 
 
 def render_entry(entry: AddressBookEntry) -> str:
@@ -30,11 +28,10 @@ def render_address_book(address_book: AddressBook) -> str:
 
 def render_instructions(deps: RouterDeps) -> str:
     """The system prompt: the task, the rules and the address book."""
-    kind = _ENQUIRY_KINDS[deps.input_type]
     return (
         "You route incoming enquiries to the team that should answer them.\n"
         "\n"
-        f"The enquiry will be a {kind}. Use only the address book below.\n"
+        "An enquiry can be a question, a request or a letter. Use only the address book below.\n"
         "\n"
         "- Choose exactly one team and give its slug: the text in square brackets after the team name.\n"
         f"- If no team in the address book fits, give {NO_MATCH}. Do not pick a team that is only a loose fit.\n"
@@ -46,5 +43,4 @@ def render_instructions(deps: RouterDeps) -> str:
 
 def render_enquiry(enquiry: Enquiry) -> str:
     """The user prompt. The reference is deliberately left out."""
-    kind = _ENQUIRY_KINDS[enquiry.input_type]
-    return f"Route this {kind}:\n\n{enquiry.text}"
+    return f"Route this enquiry:\n\n{enquiry.text}"
