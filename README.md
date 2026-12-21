@@ -3,13 +3,13 @@
 Routes an enquiry (a parliamentary question to start with) to the one team in an address book
 that should answer it, and scores routing accuracy against a labelled set of examples.
 
-Work in progress: so far the package has the address book, enquiry and result models. Routing and
-evaluation are still to come. See [docs/plan.md](docs/plan.md).
+Work in progress: the package has the models and the router. Evaluation and the command line are
+still to come. See [docs/plan.md](docs/plan.md).
 
-## Models
+## Usage
 
 ```python
-from enquiry_router import AddressBook, AddressBookEntry, Enquiry, RoutingResult
+from enquiry_router import AddressBook, AddressBookEntry, Enquiry, EnquiryRouter
 
 book = AddressBook(
     organisation="Example Department",
@@ -18,9 +18,16 @@ book = AddressBook(
     ],
 )
 enquiry = Enquiry(input_type="pq", reference="12345", text="To ask the Secretary of State about grants.")
+
+router = EnquiryRouter(book, model="bedrock:eu.anthropic.claude-sonnet-5-5")  # or any pydantic-ai model
+result = await router.route(enquiry)
 ```
 
 A `RoutingResult` has the enquiry's `reference`, a `team_slug` (`None` when no team fits) and `reasoning`.
+
+- The model can only answer with a slug from the address book, or `no_match`. Any other answer is retried, then `RouterError` is raised.
+- Build one `EnquiryRouter` per address book and reuse it.
+- The package never handles AWS credentials. Pass a model that is already set up.
 
 ## Prerequisites
 
