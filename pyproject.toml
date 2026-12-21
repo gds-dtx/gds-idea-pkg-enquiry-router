@@ -8,7 +8,7 @@ authors = [
 requires-python = ">=3.11"
 dependencies = [
     "pydantic>=2.14.4",
-    "pydantic-ai-slim>=2.83.0",
+    "pydantic-ai-slim[bedrock]>=2.83.0",
 ]
 dynamic = ["version"]
 
