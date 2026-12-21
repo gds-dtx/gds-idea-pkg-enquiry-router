@@ -35,17 +35,36 @@ A `RoutingResult` has the enquiry's `reference`, a `team_slug` (`None` when no t
 
 - The model can only answer with a slug from the address book, or `no_match`. Any other answer is retried, then `RouterError` is raised.
 - Build one `EnquiryRouter` per address book and reuse it.
-- The package never handles AWS credentials. It uses whatever AWS credentials and region are set up in your environment.
+- The package never handles AWS credentials. It uses whatever AWS credentials are set up in your environment (for example `AWS_PROFILE`).
 
-### Choosing the model
+### Settings
 
-Every project routes with the same Bedrock model by default (`DEFAULT_MODEL`), so routing matches everywhere. To use another model, the first of these that is set wins:
+`RouterConfig` holds the model, region and retries. Every project gets the same defaults, so routing matches everywhere:
 
-1. `EnquiryRouter(book, model="bedrock:eu.example-model")`, or any pydantic-ai model object.
-2. The `ENQUIRY_ROUTER_MODEL` environment variable.
-3. `DEFAULT_MODEL`, currently `bedrock:eu.anthropic.claude-sonnet-5-5`.
+| Setting | Default | Environment variable |
+|---|---|---|
+| `model_id` | `eu.anthropic.claude-sonnet-5-5` | `ENQUIRY_ROUTER_MODEL_ID` |
+| `region` | `eu-west-2` | `ENQUIRY_ROUTER_REGION` |
+| `retries` | `3` | `ENQUIRY_ROUTER_RETRIES` |
 
-Changing the default model changes routing behaviour, so it is a new package version.
+Each value comes from the first of these that is set: an argument, the environment variable, then the default.
+
+```python
+router = EnquiryRouter(book, RouterConfig(region="eu-west-1"))
+```
+
+Changing a default changes routing behaviour, so it is a new package version. AWS credentials are not part of the config; they come from your environment.
+
+### Testing code that uses the router
+
+Swap in a fake model with pydantic-ai's `override`, so no AWS call is made:
+
+```python
+from pydantic_ai.models.test import TestModel
+
+with router.agent.override(model=TestModel()):
+    ...
+```
 
 ## Prerequisites
 

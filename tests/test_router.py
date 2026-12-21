@@ -6,15 +6,9 @@ import pytest
 from pydantic_ai.messages import ModelRequest, ModelResponse, ToolCallPart, UserPromptPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
+from enquiry_router.config import RouterConfig
 from enquiry_router.models import AddressBook, AddressBookEntry, Enquiry
-from enquiry_router.router import (
-    DEFAULT_MODEL,
-    MODEL_ENV_VAR,
-    EnquiryRouter,
-    RouterError,
-    build_output_model,
-    resolve_model,
-)
+from enquiry_router.router import EnquiryRouter, RouterError, build_output_model
 
 BOOK = AddressBook(
     entries=[
@@ -37,8 +31,10 @@ def answer(team_slug: str, reasoning: str = "Because of the topics."):
     return FunctionModel(respond), seen
 
 
-def route(model, enquiry: Enquiry = ENQUIRY, **kwargs):
-    return asyncio.run(EnquiryRouter(BOOK, model, **kwargs).route(enquiry))
+def route(model, enquiry: Enquiry = ENQUIRY, retries: int = 3):
+    router = EnquiryRouter(BOOK, RouterConfig(retries=retries))
+    with router.agent.override(model=model):
+        return asyncio.run(router.route(enquiry))
 
 
 def test_output_model_only_allows_the_books_slugs_and_no_match():
@@ -110,29 +106,3 @@ def test_an_unknown_slug_every_time_raises_router_error():
         route(model, retries=2)
 
     assert len(seen) == 3
-
-
-def test_model_defaults_to_the_bedrock_model(monkeypatch):
-    monkeypatch.delenv(MODEL_ENV_VAR, raising=False)
-
-    assert resolve_model() == DEFAULT_MODEL
-    assert DEFAULT_MODEL.startswith("bedrock:")
-
-
-def test_environment_variable_overrides_the_default(monkeypatch):
-    monkeypatch.setenv(MODEL_ENV_VAR, "bedrock:eu.example-model")
-
-    assert resolve_model() == "bedrock:eu.example-model"
-
-
-def test_blank_environment_variable_is_ignored(monkeypatch):
-    monkeypatch.setenv(MODEL_ENV_VAR, "")
-
-    assert resolve_model() == DEFAULT_MODEL
-
-
-def test_model_argument_overrides_the_environment_variable(monkeypatch):
-    monkeypatch.setenv(MODEL_ENV_VAR, "bedrock:eu.example-model")
-    model, _ = answer("grants")
-
-    assert resolve_model(model) is model
