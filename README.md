@@ -9,6 +9,8 @@ still to come. See [docs/plan.md](docs/plan.md).
 ## Usage
 
 ```python
+import asyncio
+
 from enquiry_router import AddressBook, AddressBookEntry, Enquiry, EnquiryRouter
 
 book = AddressBook(
@@ -19,15 +21,31 @@ book = AddressBook(
 )
 enquiry = Enquiry(input_type="pq", reference="12345", text="To ask the Secretary of State about grants.")
 
-router = EnquiryRouter(book, model="bedrock:eu.anthropic.claude-sonnet-5-5")  # or any pydantic-ai model
-result = await router.route(enquiry)
+
+async def main() -> None:
+    router = EnquiryRouter(book)
+    result = await router.route(enquiry)
+    print(result.team_slug, result.reasoning)
+
+
+asyncio.run(main())
 ```
 
 A `RoutingResult` has the enquiry's `reference`, a `team_slug` (`None` when no team fits) and `reasoning`.
 
 - The model can only answer with a slug from the address book, or `no_match`. Any other answer is retried, then `RouterError` is raised.
 - Build one `EnquiryRouter` per address book and reuse it.
-- The package never handles AWS credentials. Pass a model that is already set up.
+- The package never handles AWS credentials. It uses whatever AWS credentials and region are set up in your environment.
+
+### Choosing the model
+
+Every project routes with the same Bedrock model by default (`DEFAULT_MODEL`), so routing matches everywhere. To use another model, the first of these that is set wins:
+
+1. `EnquiryRouter(book, model="bedrock:eu.example-model")`, or any pydantic-ai model object.
+2. The `ENQUIRY_ROUTER_MODEL` environment variable.
+3. `DEFAULT_MODEL`, currently `bedrock:eu.anthropic.claude-sonnet-5-5`.
+
+Changing the default model changes routing behaviour, so it is a new package version.
 
 ## Prerequisites
 

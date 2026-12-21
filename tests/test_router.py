@@ -7,7 +7,14 @@ from pydantic_ai.messages import ModelRequest, ModelResponse, ToolCallPart, User
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from enquiry_router.models import AddressBook, AddressBookEntry, Enquiry
-from enquiry_router.router import EnquiryRouter, RouterError, build_output_model
+from enquiry_router.router import (
+    DEFAULT_MODEL,
+    MODEL_ENV_VAR,
+    EnquiryRouter,
+    RouterError,
+    build_output_model,
+    resolve_model,
+)
 
 BOOK = AddressBook(
     entries=[
@@ -103,3 +110,29 @@ def test_an_unknown_slug_every_time_raises_router_error():
         route(model, retries=2)
 
     assert len(seen) == 3
+
+
+def test_model_defaults_to_the_bedrock_model(monkeypatch):
+    monkeypatch.delenv(MODEL_ENV_VAR, raising=False)
+
+    assert resolve_model() == DEFAULT_MODEL
+    assert DEFAULT_MODEL.startswith("bedrock:")
+
+
+def test_environment_variable_overrides_the_default(monkeypatch):
+    monkeypatch.setenv(MODEL_ENV_VAR, "bedrock:eu.example-model")
+
+    assert resolve_model() == "bedrock:eu.example-model"
+
+
+def test_blank_environment_variable_is_ignored(monkeypatch):
+    monkeypatch.setenv(MODEL_ENV_VAR, "")
+
+    assert resolve_model() == DEFAULT_MODEL
+
+
+def test_model_argument_overrides_the_environment_variable(monkeypatch):
+    monkeypatch.setenv(MODEL_ENV_VAR, "bedrock:eu.example-model")
+    model, _ = answer("grants")
+
+    assert resolve_model(model) is model
