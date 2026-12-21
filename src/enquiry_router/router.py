@@ -52,7 +52,9 @@ class EnquiryRouter:
     """
 
     def __init__(self, address_book: AddressBook, config: RouterConfig | None = None) -> None:
-        config = config or RouterConfig()
+        self._address_book = address_book
+        self._config = config or RouterConfig()
+        config = self._config
         self._deps = RouterDeps(address_book=address_book)
         self._agent: Agent[RouterDeps, BaseModel] = Agent(
             BedrockConverseModel(config.model_id, provider=BedrockProvider(region_name=config.region)),
@@ -64,6 +66,16 @@ class EnquiryRouter:
         @self._agent.instructions
         def _instructions(ctx: RunContext[RouterDeps]) -> str:
             return render_instructions(ctx.deps)
+
+    @property
+    def address_book(self) -> AddressBook:
+        """The address book this router routes to."""
+        return self._address_book
+
+    @property
+    def config(self) -> RouterConfig:
+        """The settings this router was built with."""
+        return self._config
 
     @property
     def agent(self) -> Agent[RouterDeps, BaseModel]:
