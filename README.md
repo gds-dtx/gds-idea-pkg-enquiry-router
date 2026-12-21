@@ -1,10 +1,41 @@
 # gds-idea-pkg-enquiry-router
 
-Routes an enquiry (a parliamentary question to start with) to the one team in an address book
+Routes an enquiry (a parliamentary question or a letter) to the one team in an address book
 that should answer it, and scores routing accuracy against a labelled set of examples.
 
-Work in progress: the package has the models and the router. Evaluation and the command line are
-still to come. See [docs/plan.md](docs/plan.md).
+Work in progress: the package has the models, the router, eval cases and scoring. Running a whole
+evaluation in one call, comparing two runs and the command line are still to come. See [docs/plan.md](docs/plan.md).
+
+## Prerequisites
+
+- [uv](https://docs.astral.sh/uv/) for Python package management
+- [git](https://git-scm.com/)
+- [gitleaks](https://github.com/gitleaks/gitleaks) for pre-commit secret scanning (`brew install gitleaks`)
+
+## Getting started
+
+1. Clone the repository:
+
+   ```bash
+   git clone git@github.com:gds-dtx/gds-idea-pkg-enquiry-router.git
+   cd gds-idea-pkg-enquiry-router
+   ```
+
+2. Install dependencies:
+
+   ```bash
+   uv sync
+   ```
+
+3. Set up pre-commit hooks:
+
+   ```bash
+   uv run pre-commit install
+   ```
+
+   This is done automatically when the project is first scaffolded.
+   Pre-commit runs [ruff](https://docs.astral.sh/ruff/) on every commit
+   to auto-fix lint issues and enforce formatting.
 
 ## Usage
 
@@ -103,48 +134,22 @@ An eval file is JSONL, one case per line ([example](examples/eval_cases.jsonl)):
 - `labelled_by`, `labelled_at` and `notes` are optional.
 
 ```python
+from pathlib import Path
+
+from enquiry_router import AddressBook
 from enquiry_router.eval_cases import load_eval_cases
 from enquiry_router.scoring import score_results
 
+book = AddressBook.model_validate_json(Path("address_book.json").read_text())
 cases = load_eval_cases("eval_cases.jsonl")
-report = score_results(cases, results, book)  # results: {case_id: RoutingResult | RouterError}
+results = {...}  # {case_id: RoutingResult | RouterError}, from routing each case with EnquiryRouter(book)
+report = score_results(cases, results, book)
 print(report.summary())
 ```
 
 A case whose label is not in the address book (for example a team that was renamed) is not scored. It is logged as a warning and listed at the top of `summary()`, and the accuracy leaves it out. A router error counts as wrong.
 
 Running the router over every case in one call, and a command line, are still to come.
-
-## Prerequisites
-
-- [uv](https://docs.astral.sh/uv/) for Python package management
-- [git](https://git-scm.com/)
-- [gitleaks](https://github.com/gitleaks/gitleaks) for pre-commit secret scanning (`brew install gitleaks`)
-
-## Getting started
-
-1. Clone the repository:
-
-   ```bash
-   git clone git@github.com:gds-dtx/gds-idea-pkg-enquiry-router.git
-   cd gds-idea-pkg-enquiry-router
-   ```
-
-2. Install dependencies:
-
-   ```bash
-   uv sync
-   ```
-
-3. Set up pre-commit hooks:
-
-   ```bash
-   uv run pre-commit install
-   ```
-
-   This is done automatically when the project is first scaffolded.
-   Pre-commit runs [ruff](https://docs.astral.sh/ruff/) on every commit
-   to auto-fix lint issues and enforce formatting.
 
 ## Development
 

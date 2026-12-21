@@ -2,12 +2,12 @@
 
 import logging
 from collections.abc import Mapping, Sequence
-from typing import Literal
+from typing import Literal, assert_never
 
 from pydantic import BaseModel, computed_field
 
 from enquiry_router.eval_cases import EvalCase
-from enquiry_router.models import AddressBook, InputType, RoutingResult
+from enquiry_router.models import AddressBook, InputType, NonEmptyStr, RoutingResult, TeamSlug
 from enquiry_router.router import RouterError
 
 logger = logging.getLogger(__name__)
@@ -22,10 +22,10 @@ class CaseOutcome(BaseModel):
     `error` means the router gave no valid answer. Errors count against the score.
     """
 
-    case_id: str
+    case_id: NonEmptyStr
     input_type: InputType
-    expected_team_slug: str | None
-    predicted_team_slug: str | None
+    expected_team_slug: TeamSlug | None
+    predicted_team_slug: TeamSlug | None
     reasoning: str | None
     status: Status
     detail: str | None = None
@@ -42,6 +42,7 @@ class Score(BaseModel):
     @computed_field
     @property
     def scored(self) -> int:
+        """Cases that count towards the accuracy: correct, wrong and errors."""
         return self.correct + self.wrong + self.errors
 
     @computed_field
@@ -52,6 +53,8 @@ class Score(BaseModel):
 
 
 class EvalReport(BaseModel):
+    """The result of scoring a set of eval cases: totals, totals per input type and every case's outcome."""
+
     overall: Score
     by_input_type: dict[InputType, Score]
     outcomes: list[CaseOutcome]
@@ -90,9 +93,20 @@ def score_results(
     results: Mapping[str, RoutingResult | RouterError],
     address_book: AddressBook,
 ) -> EvalReport:
-    """Compare results to labels. `results` is keyed by `case_id`.
+    """Compare results to labels.
 
-    A case with no result counts as an error. Results for unknown case ids raise `ValueError`.
+    Args:
+        cases: The labelled eval cases.
+        results: What the router returned for each case, keyed by `case_id`. A case with no entry counts as
+            an error.
+        address_book: The book the results were routed with. Cases labelled with a team that is not in it
+            are excluded from the score.
+
+    Returns:
+        The report, with accuracy overall and per input type and an outcome for every case.
+
+    Raises:
+        ValueError: If `results` has a `case_id` that is not in `cases`.
     """
     unknown = sorted(set(results) - {case.case_id for case in cases})
     if unknown:
@@ -118,26 +132,28 @@ def score_results(
 
 
 def _outcome(case: EvalCase, result: RoutingResult | RouterError | None, slugs: set[str]) -> CaseOutcome:
-    predicted = result.team_slug if isinstance(result, RoutingResult) else None
-    reasoning = result.reasoning if isinstance(result, RoutingResult) else None
-    base = {
-        "case_id": case.case_id,
-        "input_type": case.input_type,
-        "expected_team_slug": case.expected_team_slug,
-        "predicted_team_slug": predicted,
-        "reasoning": reasoning,
-    }
+    routed = result if isinstance(result, RoutingResult) else None
+    status: Status
+    detail: str | None = None
 
     if case.expected_team_slug is not None and case.expected_team_slug not in slugs:
-        return CaseOutcome(
-            **base, status="excluded", detail=f"label '{case.expected_team_slug}' is not in the address book"
-        )
-    if result is None:
-        return CaseOutcome(**base, status="error", detail="no result recorded")
-    if isinstance(result, RouterError):
-        return CaseOutcome(**base, status="error", detail=str(result))
-    status: Status = "correct" if predicted == case.expected_team_slug else "wrong"
-    return CaseOutcome(**base, status=status)
+        status, detail = "excluded", f"label '{case.expected_team_slug}' is not in the address book"
+    elif result is None:
+        status, detail = "error", "no result recorded"
+    elif routed is None:
+        status, detail = "error", str(result)
+    else:
+        status = "correct" if routed.team_slug == case.expected_team_slug else "wrong"
+
+    return CaseOutcome(
+        case_id=case.case_id,
+        input_type=case.input_type,
+        expected_team_slug=case.expected_team_slug,
+        predicted_team_slug=routed.team_slug if routed else None,
+        reasoning=routed.reasoning if routed else None,
+        status=status,
+        detail=detail,
+    )
 
 
 def _count(score: Score, status: Status) -> None:
@@ -147,8 +163,10 @@ def _count(score: Score, status: Status) -> None:
         score.wrong += 1
     elif status == "error":
         score.errors += 1
-    else:
+    elif status == "excluded":
         score.excluded += 1
+    else:
+        assert_never(status)
 
 
 def _describe_score(label: str, score: Score) -> str:
