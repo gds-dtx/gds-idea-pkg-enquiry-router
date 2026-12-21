@@ -3,6 +3,7 @@
 import asyncio
 import hashlib
 import json
+from collections import Counter
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from importlib.metadata import PackageNotFoundError, version
@@ -65,7 +66,7 @@ async def evaluate(
     if concurrency < 1:
         raise ValueError("concurrency must be at least 1")
     case_ids = [case.case_id for case in cases]
-    duplicates = sorted({case_id for case_id in case_ids if case_ids.count(case_id) > 1})
+    duplicates = sorted(case_id for case_id, count in Counter(case_ids).items() if count > 1)
     if duplicates:
         raise ValueError(f"duplicate case_id: {', '.join(duplicates)}")
 
@@ -81,6 +82,7 @@ async def evaluate(
             except RouterError as error:
                 return error
 
+    # Not a TaskGroup: that wraps errors in an ExceptionGroup, and callers should get the original error.
     tasks = [asyncio.create_task(route_case(case)) for case in to_route]
     try:
         answers = await asyncio.gather(*tasks)

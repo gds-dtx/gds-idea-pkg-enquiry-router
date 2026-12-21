@@ -52,9 +52,9 @@ class EnquiryRouter:
     """
 
     def __init__(self, address_book: AddressBook, config: RouterConfig | None = None) -> None:
+        config = config or RouterConfig()
         self._address_book = address_book
-        self._config = config or RouterConfig()
-        config = self._config
+        self._config = config
         self._deps = RouterDeps(address_book=address_book)
         self._agent: Agent[RouterDeps, BaseModel] = Agent(
             BedrockConverseModel(config.model_id, provider=BedrockProvider(region_name=config.region)),

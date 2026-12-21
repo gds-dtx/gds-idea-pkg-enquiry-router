@@ -57,8 +57,9 @@ class Score(BaseModel):
 class RunDetails(BaseModel):
     """What produced a report, so two scores can be compared fairly.
 
-    The hashes cover content, not file names or provenance notes: the same address book and the same labels
-    always give the same hash.
+    Both hashes cover content only. `address_book_hash` changes if any field of any team changes. The eval
+    cases hash covers each case's id, type, text and label, so it ignores order and notes. See `hash_address_book`
+    and `hash_eval_cases` in `enquiry_router.evaluation`.
     """
 
     package_version: str
