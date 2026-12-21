@@ -3,6 +3,7 @@
 from enquiry_router.config import RouterConfig
 from enquiry_router.models import AddressBook, AddressBookEntry, Enquiry, RoutingResult
 from enquiry_router.router import EnquiryRouter, RouterError
+from enquiry_router.validation import ValidationResult, validate_address_book
 
 __all__ = [
     "AddressBook",
@@ -12,4 +13,6 @@ __all__ = [
     "RouterConfig",
     "RouterError",
     "RoutingResult",
+    "ValidationResult",
+    "validate_address_book",
 ]
