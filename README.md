@@ -78,7 +78,7 @@ See exactly what the model is sent. This needs no AWS access:
 uv run python examples/try_it.py --show-prompt
 ```
 
-Route the sample questions, or your own. This calls Bedrock, so it needs AWS credentials in your shell:
+Route the sample questions, or your own. This calls Bedrock, so it needs AWS credentials and a region (from your profile or `AWS_REGION`):
 
 ```bash
 uv run --group examples python examples/try_it.py

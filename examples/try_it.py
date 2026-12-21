@@ -4,7 +4,7 @@ Show the prompt the model is sent (no AWS access needed):
 
     uv run python examples/try_it.py --show-prompt
 
-Route the sample questions, or your own text (needs AWS credentials for Bedrock):
+Route the sample questions, or your own text (needs AWS credentials and a region for Bedrock):
 
     uv run --group examples python examples/try_it.py
     uv run --group examples python examples/try_it.py "To ask about the lifeboat crews."
@@ -12,7 +12,10 @@ Route the sample questions, or your own text (needs AWS credentials for Bedrock)
 
 import argparse
 import asyncio
+import os
 from pathlib import Path
+
+os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
 
 from enquiry_router import AddressBook, Enquiry, EnquiryRouter
 from enquiry_router.deps import RouterDeps
