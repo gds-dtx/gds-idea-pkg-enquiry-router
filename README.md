@@ -3,8 +3,8 @@
 Routes an enquiry (a parliamentary question or a letter) to the one team in an address book
 that should answer it, and scores routing accuracy against a labelled set of examples.
 
-Work in progress: the package has the models, the router, eval cases and scoring. Running a whole
-evaluation in one call, comparing two runs and the command line are still to come. See [docs/plan.md](docs/plan.md).
+Work in progress: the package has the models, the router, and evaluation. Comparing two runs and the
+command line are still to come. See [docs/plan.md](docs/plan.md).
 
 ## Prerequisites
 
@@ -134,22 +134,26 @@ An eval file is JSONL, one case per line ([example](examples/eval_cases.jsonl)):
 - `labelled_by`, `labelled_at` and `notes` are optional.
 
 ```python
+import asyncio
 from pathlib import Path
 
-from enquiry_router import AddressBook
+from enquiry_router import AddressBook, EnquiryRouter
 from enquiry_router.eval_cases import load_eval_cases
-from enquiry_router.scoring import score_results
+from enquiry_router.evaluation import evaluate
 
 book = AddressBook.model_validate_json(Path("address_book.json").read_text())
 cases = load_eval_cases("eval_cases.jsonl")
-results = {...}  # {case_id: RoutingResult | RouterError}, from routing each case with EnquiryRouter(book)
-report = score_results(cases, results, book)
+
+report = asyncio.run(evaluate(EnquiryRouter(book), cases, run_by="your.name"))
 print(report.summary())
+report.save("report.json")  # EvalReport.load("report.json") reads it back
 ```
 
-A case whose label is not in the address book (for example a team that was renamed) is not scored. It is logged as a warning and listed at the top of `summary()`, and the accuracy leaves it out. A router error counts as wrong.
+`evaluate` routes every case, five at a time by default (`concurrency=`), and scores the answers. The report records how it was run: the model, region and retries, the package version, a fingerprint of the address book and of the eval cases, and when. Two scores are only comparable if those match. The fingerprints ignore notes and the order of cases, but change if a team, a label or a case's text changes.
 
-Running the router over every case in one call, and a command line, are still to come.
+A case whose label is not in the address book (for example a team that was renamed) is not scored. It is logged as a warning and listed at the top of `summary()`, and the accuracy leaves it out. A router error (the model never gave a valid answer) counts as wrong. An AWS error, such as missing credentials or throttling, stops the run instead, so it cannot look like bad routing.
+
+Comparing two reports and a command line are still to come.
 
 ## Development
 

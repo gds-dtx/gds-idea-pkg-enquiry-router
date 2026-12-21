@@ -2,6 +2,8 @@
 
 import logging
 from collections.abc import Mapping, Sequence
+from datetime import datetime
+from pathlib import Path
 from typing import Literal, assert_never
 
 from pydantic import BaseModel, computed_field
@@ -52,12 +54,43 @@ class Score(BaseModel):
         return self.correct / self.scored if self.scored else None
 
 
+class RunDetails(BaseModel):
+    """What produced a report, so two scores can be compared fairly.
+
+    Both hashes cover content only. `address_book_hash` changes if any field of any team changes. The eval
+    cases hash covers each case's id, type, text and label, so it ignores order and notes. See `hash_address_book`
+    and `hash_eval_cases` in `enquiry_router.evaluation`.
+    """
+
+    package_version: str
+    model_id: str
+    region: str
+    retries: int
+    address_book_hash: str
+    eval_cases_hash: str
+    run_at: datetime
+    run_by: str | None = None
+
+
 class EvalReport(BaseModel):
-    """The result of scoring a set of eval cases: totals, totals per input type and every case's outcome."""
+    """The result of scoring a set of eval cases: totals, totals per input type and every case's outcome.
+
+    `run` is set when the report comes from `evaluate`, and is empty when scoring results directly.
+    """
 
     overall: Score
     by_input_type: dict[InputType, Score]
     outcomes: list[CaseOutcome]
+    run: RunDetails | None = None
+
+    def save(self, path: Path | str) -> None:
+        """Write the report as JSON, so it can be compared with a later one."""
+        Path(path).write_text(self.model_dump_json(indent=2) + "\n")
+
+    @classmethod
+    def load(cls, path: Path | str) -> "EvalReport":
+        """Read a report written by `save`."""
+        return cls.model_validate_json(Path(path).read_text())
 
     @property
     def stale_labels(self) -> list[CaseOutcome]:
@@ -79,6 +112,8 @@ class EvalReport(BaseModel):
                 bar,
                 "",
             ]
+        if self.run:
+            lines.append(_describe_run(self.run))
         lines.append(_describe_score("Overall", self.overall))
         lines += [_describe_score(f"  {name}", score) for name, score in self.by_input_type.items()]
         problems = [outcome for outcome in self.outcomes if outcome.status in ("wrong", "error")]
@@ -167,6 +202,15 @@ def _count(score: Score, status: Status) -> None:
         score.excluded += 1
     else:
         assert_never(status)
+
+
+def _describe_run(run: RunDetails) -> str:
+    who = f" by {run.run_by}" if run.run_by else ""
+    return (
+        f"Run: {run.model_id} in {run.region}, retries {run.retries}, enquiry-router {run.package_version}, "
+        f"{run.run_at:%Y-%m-%d %H:%M} UTC{who}\n"
+        f"     address book {run.address_book_hash[:19]}, eval cases {run.eval_cases_hash[:19]}"
+    )
 
 
 def _describe_score(label: str, score: Score) -> str:
