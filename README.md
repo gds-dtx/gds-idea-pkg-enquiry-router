@@ -101,7 +101,7 @@ with router.agent.override(model=TestModel()):
 
 ## Checking an address book
 
-Check address book data before you use it, or before you load it anywhere. The check never raises on bad data: it returns every problem, each pointing at the entry it belongs to.
+Check address book data before you use it, or before you load it anywhere. The check never raises on bad data: it returns every problem, each pointing at the entry it belongs to. That includes a file that is missing or not UTF-8 text. The only exception is a file that is neither `.json` nor `.csv`, which raises `ValueError`.
 
 ```python
 from enquiry_router.validation import validate_address_book_file
@@ -118,7 +118,7 @@ book = result.address_book  # None unless there were no problems
   address book: duplicate team_slug 'digital-inclusion' in row 2, row 3
 ```
 
-It reads `.json` (an object with an `entries` list, as in [examples/address_book.json](examples/address_book.json), or just a list of entries) and `.csv`. If your data is already parsed, for example rows from a database, pass it to `validate_address_book(data)` instead.
+It reads `.json` (an object with an `entries` list, as in [examples/address_book.json](examples/address_book.json), or just a list of entries) and `.csv`. If your data is already parsed, for example rows from a database, pass it to `validate_address_book(data)`. If you hold the text, use `validate_address_book_json(text)` or `validate_address_book_csv(text)`.
 
 For CSV:
 

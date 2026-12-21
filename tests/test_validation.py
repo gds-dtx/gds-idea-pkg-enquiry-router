@@ -1,11 +1,12 @@
 """Tests for validating address book data from JSON and CSV."""
 
+import csv
 import json
 from pathlib import Path
 
 import pytest
 
-from enquiry_router import validate_address_book
+from enquiry_router import AddressBook, Problem, validate_address_book
 from enquiry_router.validation import (
     validate_address_book_csv,
     validate_address_book_file,
@@ -270,10 +271,6 @@ def test_other_file_types_are_refused(tmp_path):
 
 
 def test_the_example_book_survives_a_trip_through_csv(tmp_path):
-    import csv
-
-    from enquiry_router import AddressBook
-
     book = AddressBook.model_validate_json((EXAMPLES / "address_book.json").read_text())
     path = tmp_path / "book.csv"
     with path.open("w", newline="") as file:
@@ -287,3 +284,34 @@ def test_the_example_book_survives_a_trip_through_csv(tmp_path):
     result = validate_address_book_file(path, organisation=book.organisation)
 
     assert result.address_book == book
+
+
+def test_a_missing_file_is_a_problem_not_an_exception(tmp_path):
+    result = validate_address_book_file(tmp_path / "nope.csv")
+
+    assert problems_of(result) == [f"file: {tmp_path / 'nope.csv'} does not exist"]
+
+
+def test_a_file_that_is_not_utf8_says_how_to_fix_it(tmp_path):
+    path = tmp_path / "book.csv"
+    path.write_bytes("team_slug,team,topics\ngrants,Café Team,Funding\n".encode("cp1252"))
+
+    result = validate_address_book_file(path)
+
+    assert not result.ok
+    assert "is not UTF-8 text" in result.problems[0].message
+    assert "CSV UTF-8" in result.problems[0].message
+
+
+def test_a_directory_is_a_problem_not_an_exception(tmp_path):
+    folder = tmp_path / "book.json"
+    folder.mkdir()
+
+    result = validate_address_book_file(folder)
+
+    assert not result.ok
+    assert result.problems[0].where == "file"
+
+
+def test_problems_can_be_imported_from_the_package():
+    assert isinstance(validate_address_book([{}]).problems[0], Problem)

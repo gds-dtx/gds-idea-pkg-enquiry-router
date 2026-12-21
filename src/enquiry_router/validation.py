@@ -100,12 +100,9 @@ def validate_address_book_csv(text: str, *, organisation: str | None = None) -> 
         for name in dict.fromkeys(header)
         if name in CSV_COLUMNS and header.count(name) > 1
     ]
-    problems += [
-        Problem(where="header", message=f"missing column '{name}'")
-        for name in CSV_REQUIRED_COLUMNS
-        if name not in header
-    ]
-    if any("missing column" in problem.message for problem in problems):
+    missing = [name for name in CSV_REQUIRED_COLUMNS if name not in header]
+    problems += [Problem(where="header", message=f"missing column '{name}'") for name in missing]
+    if missing:
         return ValidationResult(problems=problems)
 
     entries: list[dict] = []
@@ -125,17 +122,27 @@ def validate_address_book_csv(text: str, *, organisation: str | None = None) -> 
 def validate_address_book_file(path: Path | str, *, organisation: str | None = None) -> ValidationResult:
     """Validate a `.json` or `.csv` file. `organisation` is only used for CSV.
 
+    A file that is missing, cannot be read or is not UTF-8 text (a spreadsheet export saved in another
+    encoding, for example) is reported as a problem, like any other fault in the data.
+
     Raises:
-        ValueError: If the file is neither `.json` nor `.csv`.
+        ValueError: If the file is neither `.json` nor `.csv`. That is a mistake in the call, not in the data.
     """
     path = Path(path)
-    text = path.read_text(encoding="utf-8")
     suffix = path.suffix.lower()
+    if suffix not in (".json", ".csv"):
+        raise ValueError(f"unsupported file type '{path.suffix}': use .json or .csv")
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return _failed("file", f"{path} does not exist")
+    except UnicodeDecodeError:
+        return _failed("file", f"{path} is not UTF-8 text. Save it as 'CSV UTF-8' (or UTF-8 JSON) and try again.")
+    except OSError as error:
+        return _failed("file", f"{path} could not be read: {error.strerror or error}")
     if suffix == ".json":
         return validate_address_book_json(text)
-    if suffix == ".csv":
-        return validate_address_book_csv(text, organisation=organisation)
-    raise ValueError(f"unsupported file type '{path.suffix}': use .json or .csv")
+    return validate_address_book_csv(text, organisation=organisation)
 
 
 def _csv_entry(header: list[str], cells: list[str]) -> dict:
