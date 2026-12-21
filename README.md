@@ -1,6 +1,26 @@
 # gds-idea-pkg-enquiry-router
 
-_Brief description of your package._
+Routes an enquiry (a parliamentary question to start with) to the one team in an address book
+that should answer it, and scores routing accuracy against a labelled set of examples.
+
+Work in progress: so far the package has the address book, enquiry and result models. Routing and
+evaluation are still to come. See [docs/plan.md](docs/plan.md).
+
+## Models
+
+```python
+from enquiry_router import AddressBook, AddressBookEntry, Enquiry, RoutingResult
+
+book = AddressBook(
+    organisation="Example Department",
+    entries=[
+        AddressBookEntry(team_slug="grants", team="Grants Team", topics="Grant funding for arts bodies"),
+    ],
+)
+enquiry = Enquiry(input_type="pq", reference="12345", text="To ask the Secretary of State about grants.")
+```
+
+A `RoutingResult` has the enquiry's `reference`, a `team_slug` (`None` when no team fits) and `reasoning`.
 
 ## Prerequisites
 

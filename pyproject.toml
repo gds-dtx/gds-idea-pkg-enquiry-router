@@ -1,12 +1,14 @@
 [project]
 name = "gds-idea-pkg-enquiry-router"
-description = "TODO: add description"
+description = "Route enquiries to the responsible team using an address book, and evaluate routing accuracy."
 readme = "README.md"
 authors = [
     { name = "David Gillespie", email = "david.gillespie@digital.cabinet-office.gov.uk" }
 ]
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "pydantic>=2.14.4",
+]
 dynamic = ["version"]
 
 [build-system]
