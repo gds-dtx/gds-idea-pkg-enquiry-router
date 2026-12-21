@@ -46,3 +46,23 @@ class AddressBook(BaseModel):
         if duplicates:
             raise ValueError(f"duplicate team_slug: {', '.join(duplicates)}")
         return self
+
+
+class Enquiry(BaseModel):
+    """Something to route. The reference is never sent to the model."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    input_type: Literal["pq"]
+    reference: NonEmptyStr
+    text: NonEmptyStr
+
+
+class RoutingResult(BaseModel):
+    """Where an enquiry should go. `team_slug` is None when no team fits."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    reference: NonEmptyStr
+    team_slug: TeamSlug | None
+    reasoning: NonEmptyStr
