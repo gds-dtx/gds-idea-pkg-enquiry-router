@@ -87,6 +87,34 @@ uv run python examples/try_it.py "To ask about funding for volunteer lifeboat cr
 
 Use `--model-id` and `--region` to try another model or region. They override the [settings](#settings) for that run.
 
+## Evaluation
+
+Measure routing accuracy against your own labelled examples. The package holds no eval data: each project keeps its own file, and the text in it must already have had personal data removed.
+
+An eval file is JSONL, one case per line ([example](examples/eval_cases.jsonl)):
+
+```json
+{"case_id": "pq-001", "input_type": "pq", "text": "To ask the Secretary of State...", "expected_team_slug": "harbour-grants", "labelled_by": "jane.smith", "labelled_at": "2026-12-21", "notes": ""}
+```
+
+- `case_id` is unique in the file and is used as the enquiry's reference when the case is run.
+- `input_type` is `pq` or `correspondence`, and scores are reported per type.
+- `expected_team_slug` is one team, or `null` when no team should match. It must be written out.
+- `labelled_by`, `labelled_at` and `notes` are optional.
+
+```python
+from enquiry_router.eval_cases import load_eval_cases
+from enquiry_router.scoring import score_results
+
+cases = load_eval_cases("eval_cases.jsonl")
+report = score_results(cases, results, book)  # results: {case_id: RoutingResult | RouterError}
+print(report.summary())
+```
+
+A case whose label is not in the address book (for example a team that was renamed) is not scored. It is logged as a warning and listed at the top of `summary()`, and the accuracy leaves it out. A router error counts as wrong.
+
+Running the router over every case in one call, and a command line, are still to come.
+
 ## Prerequisites
 
 - [uv](https://docs.astral.sh/uv/) for Python package management
