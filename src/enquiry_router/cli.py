@@ -2,6 +2,7 @@
 
 import asyncio
 import getpass
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -16,7 +17,7 @@ from enquiry_router.eval_cases import EvalFileError, load_eval_cases
 from enquiry_router.evaluation import evaluate as run_evaluation
 from enquiry_router.router import EnquiryRouter
 from enquiry_router.scoring import EvalReport
-from enquiry_router.validation import validate_address_book_file
+from enquiry_router.validation import ValidationResult, validate_address_book_file
 
 _EXISTING_FILE = click.Path(exists=True, dir_okay=False, path_type=Path)
 
@@ -84,14 +85,9 @@ def evaluate(
         raise click.ClickException(f"The eval cases have problems. Nothing was run.\n{error}") from error
 
     report_path = output or Path(f"eval-report-{datetime.now():%Y%m%d-%H%M%S}.json")
-    if report_path.exists() and not force:
-        raise click.ClickException(f"{report_path} already exists. Use --force to overwrite it, or choose another -o.")
+    _check_report_can_be_saved(report_path, force)
 
-    overrides = {"model_id": model_id, "region": region, "retries": retries}
-    try:
-        config = RouterConfig(**{name: value for name, value in overrides.items() if value is not None})
-    except ValidationError as error:
-        raise click.UsageError(f"Invalid setting: {error}") from error
+    config = _build_config(model_id, region, retries)
 
     router = EnquiryRouter(result.address_book, config)
     try:
@@ -118,11 +114,31 @@ def compare(baseline: Path, candidate: Path) -> None:
     click.echo(result.summary())
 
 
-def _check_address_book(path: Path, organisation: str | None):
+def _check_address_book(path: Path, organisation: str | None) -> ValidationResult:
     try:
         return validate_address_book_file(path, organisation=organisation)
     except ValueError as error:
         raise click.UsageError(str(error)) from error
+
+
+def _build_config(model_id: str | None, region: str | None, retries: int | None) -> RouterConfig:
+    """The settings, with any given on the command line replacing the usual ones."""
+    overrides = {"model_id": model_id, "region": region, "retries": retries}
+    try:
+        return RouterConfig(**{name: value for name, value in overrides.items() if value is not None})
+    except ValidationError as error:
+        raise click.UsageError(f"Invalid setting: {error}") from error
+
+
+def _check_report_can_be_saved(path: Path, force: bool) -> None:
+    """Fail before the run, not after it, if the report could not be written."""
+    if path.exists() and not force:
+        raise click.ClickException(f"{path} already exists. Use --force to overwrite it, or choose another -o.")
+    folder = path.parent
+    if not folder.is_dir():
+        raise click.ClickException(f"The folder {folder} does not exist, so the report could not be saved there.")
+    if not os.access(folder, os.W_OK) or (path.exists() and not os.access(path, os.W_OK)):
+        raise click.ClickException(f"{path} cannot be written to, so the report could not be saved there.")
 
 
 def _load_report(path: Path) -> EvalReport:

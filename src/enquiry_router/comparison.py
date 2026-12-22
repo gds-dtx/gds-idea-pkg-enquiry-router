@@ -133,7 +133,7 @@ class ReportComparison(BaseModel):
             return [
                 bar,
                 f"QUALITY WENT DOWN: accuracy {before} -> {after} ({change * 100:+.1f} points). "
-                f"{broke} cases broke, {fixed} fixed.",
+                f"{_cases(broke)} broke, {fixed} fixed.",
                 bar,
                 "",
             ]
@@ -141,7 +141,7 @@ class ReportComparison(BaseModel):
         if broke:
             now_wrong = "1 previously correct case is" if broke == 1 else f"{broke} previously correct cases are"
             return [f"Accuracy is {trend} ({before} -> {after}), but {now_wrong} now wrong (listed below).", ""]
-        return [f"Accuracy is {trend} ({before} -> {after}). {fixed} cases fixed, none broke.", ""]
+        return [f"Accuracy is {trend} ({before} -> {after}). {_cases(fixed)} fixed, none broke.", ""]
 
 
 def compare(baseline: EvalReport, candidate: EvalReport) -> ReportComparison:
@@ -287,6 +287,10 @@ def _warnings(
 def _short(value: object) -> str:
     text = str(value)
     return text[:19] if text.startswith("sha256:") else text
+
+
+def _cases(count: int) -> str:
+    return f"{count} case" if count == 1 else f"{count} cases"
 
 
 def _percent(value: float | None) -> str:

@@ -131,7 +131,7 @@ For CSV:
 
 ## Command line
 
-Everything above is also available as the `enquiry-router` command (or `python -m enquiry_router`). `enquiry-router --help` lists the commands, and each takes `--help`.
+Checking an address book, running an evaluation and comparing two runs are also available as the `enquiry-router` command (or `python -m enquiry_router`). Routing a single enquiry is Python only. `enquiry-router --help` lists the commands, and each takes `--help`.
 
 ```bash
 enquiry-router validate address_book.csv
@@ -147,7 +147,7 @@ enquiry-router compare baseline.json candidate.json
 
 Options for `evaluate`:
 
-- `-o, --output PATH`: where to save the report. By default it is `eval-report-<date>-<time>.json` in the current folder. It will not overwrite an existing report unless you add `--force`, and it checks this before calling the model.
+- `-o, --output PATH`: where to save the report. By default it is `eval-report-<date>-<time>.json` in the current folder. It will not overwrite an existing report unless you add `--force`, and it checks this, and that the folder exists and can be written to, before calling the model.
 - `--concurrency N`: cases routed at once (default 5).
 - `--run-by NAME`: who ran it, saved in the report (default: your login name).
 - `--model-id`, `--region`, `--retries`: change the [settings](#settings) for that run only.

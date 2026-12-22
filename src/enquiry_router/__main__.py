@@ -2,4 +2,5 @@
 
 from enquiry_router.cli import main
 
-main(prog_name="enquiry-router")
+if __name__ == "__main__":
+    main(prog_name="enquiry-router")

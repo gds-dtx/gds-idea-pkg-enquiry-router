@@ -1,6 +1,7 @@
 """Tests for the command line, run in-process with a fake model so nothing calls AWS."""
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -201,6 +202,33 @@ def test_evaluate_refuses_to_overwrite_a_report_before_calling_the_model(runner,
     assert EvalReport.load(report_path).overall.scored == 3
 
 
+def test_evaluate_checks_the_report_folder_before_calling_the_model(runner, files, model_calls, tmp_path):
+    missing = tmp_path / "no-such-folder" / "out.json"
+
+    result = runner.invoke(main, ["evaluate", str(files["book"]), str(files["cases"]), "-o", str(missing)])
+
+    assert result.exit_code == 1
+    assert "does not exist" in result.stderr
+    assert model_calls == []
+
+
+@pytest.mark.skipif(sys.platform == "win32" or os.geteuid() == 0, reason="folder permissions are not enforced here")
+def test_evaluate_checks_the_report_can_be_written_before_calling_the_model(runner, files, model_calls, tmp_path):
+    locked = tmp_path / "locked"
+    locked.mkdir()
+    locked.chmod(0o500)
+    try:
+        result = runner.invoke(
+            main, ["evaluate", str(files["book"]), str(files["cases"]), "-o", str(locked / "out.json")]
+        )
+    finally:
+        locked.chmod(0o700)
+
+    assert result.exit_code == 1
+    assert "cannot be written to" in result.stderr
+    assert model_calls == []
+
+
 @pytest.mark.parametrize(
     "error",
     [NoCredentialsError(), ModelHTTPError(status_code=429, model_name="m", body="Too many requests")],
@@ -267,7 +295,7 @@ def test_compare_prints_the_comparison_and_exits_zero(runner, tmp_path):
     result = runner.invoke(main, ["compare", str(before), str(after)])
 
     assert result.exit_code == 0
-    assert "Accuracy is up (66.7% -> 100.0%). 1 cases fixed, none broke." in result.stdout
+    assert "Accuracy is up (66.7% -> 100.0%). 1 case fixed, none broke." in result.stdout
 
 
 def test_compare_exits_zero_even_when_quality_went_down_and_says_so(runner, tmp_path):
@@ -292,6 +320,14 @@ def test_compare_rejects_a_file_that_is_not_a_report(runner, tmp_path):
 
 
 # ---- running it ----
+
+
+def test_importing_the_module_does_not_run_the_command():
+    import runpy
+
+    namespace = runpy.run_module("enquiry_router.__main__", run_name="not_main")
+
+    assert callable(namespace["main"])
 
 
 def test_it_runs_as_a_module():

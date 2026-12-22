@@ -310,3 +310,11 @@ def test_nothing_compared_gives_no_verdict():
 
     assert not comparison.quality_went_down
     assert "Accuracy is" not in comparison.summary()
+
+
+def test_counts_of_one_are_singular_everywhere_in_the_verdict():
+    before = report([case("a", "grants")], {"a": result("a", "media")})
+    after = report([case("a", "grants")], {"a": result("a", "grants")})
+
+    assert "Accuracy is up (0.0% -> 100.0%). 1 case fixed, none broke." in compare(before, after).summary()
+    assert "1 case broke, 0 fixed." in compare(after, before).summary()
