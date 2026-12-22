@@ -76,6 +76,11 @@ class ReportComparison(BaseModel):
     differences: list[str]
     warnings: list[str]
 
+    @property
+    def quality_went_down(self) -> bool:
+        """True if the candidate got a lower share of the compared cases right than the baseline."""
+        return self.overall.change is not None and self.overall.change < 0
+
     def changes_of(self, kind: ChangeKind) -> list[CaseChange]:
         """The changed cases of one kind: fixed, broke or still_wrong_different."""
         return [change for change in self.changes if change.kind == kind]
@@ -87,6 +92,7 @@ class ReportComparison(BaseModel):
             bar = "!" * 70
             lines += [bar, *(f"WARNING: {warning}" for warning in self.warnings), bar, ""]
 
+        lines += self._verdict()
         if self.differences:
             lines += ["What differs between the runs:", *(f"  {difference}" for difference in self.differences)]
         else:
@@ -113,6 +119,29 @@ class ReportComparison(BaseModel):
         if self.only_in_candidate:
             lines += ["", f"Only in the candidate report: {', '.join(self.only_in_candidate)}"]
         return "\n".join(lines)
+
+    def _verdict(self) -> list[str]:
+        """The headline: loud if quality went down, a plain note if only some cases broke, else one line."""
+        change = self.overall.change
+        if change is None:
+            return []
+        broke = len(self.changes_of("broke"))
+        fixed = len(self.changes_of("fixed"))
+        before, after = _percent(self.overall.baseline_accuracy), _percent(self.overall.candidate_accuracy)
+        if self.quality_went_down:
+            bar = "!" * 70
+            return [
+                bar,
+                f"QUALITY WENT DOWN: accuracy {before} -> {after} ({change * 100:+.1f} points). "
+                f"{_cases(broke)} broke, {fixed} fixed.",
+                bar,
+                "",
+            ]
+        trend = "up" if change > 0 else "unchanged"
+        if broke:
+            now_wrong = "1 previously correct case is" if broke == 1 else f"{broke} previously correct cases are"
+            return [f"Accuracy is {trend} ({before} -> {after}), but {now_wrong} now wrong (listed below).", ""]
+        return [f"Accuracy is {trend} ({before} -> {after}). {_cases(fixed)} fixed, none broke.", ""]
 
 
 def compare(baseline: EvalReport, candidate: EvalReport) -> ReportComparison:
@@ -258,6 +287,10 @@ def _warnings(
 def _short(value: object) -> str:
     text = str(value)
     return text[:19] if text.startswith("sha256:") else text
+
+
+def _cases(count: int) -> str:
+    return f"{count} case" if count == 1 else f"{count} cases"
 
 
 def _percent(value: float | None) -> str:
