@@ -240,3 +240,73 @@ def test_the_summary_lists_the_cases_that_are_only_in_one_report():
 
     assert "Only in the candidate report: e" in summary
     assert "Only in the baseline report" not in summary
+
+
+def test_a_drop_in_quality_is_called_out_loudly_at_the_top():
+    answers = {
+        "a": result("a", "media"),
+        "b": result("b", "grants"),
+        "c": result("c", "media"),
+        "d": result("d", "grants"),
+    }
+    before = report(
+        CASES,
+        {"a": result("a", "grants"), "b": result("b", "media"), "c": result("c", "grants"), "d": result("d", None)},
+    )
+
+    comparison = compare(before, report(CASES, answers))
+    summary = comparison.summary()
+
+    assert comparison.quality_went_down
+    assert summary.startswith("!" * 70)
+    assert "QUALITY WENT DOWN: accuracy 100.0% -> 0.0% (-100.0 points). 4 cases broke, 0 fixed." in summary
+
+
+def test_the_quality_warning_comes_after_other_warnings_and_before_the_scores():
+    candidate = report(CASES, {"a": result("a", "media")}, details(eval_cases_hash="sha256:" + "d" * 64))
+    before = report(CASES, {"a": result("a", "grants")})
+
+    summary = compare(before, candidate).summary()
+
+    assert summary.index("WARNING") < summary.index("QUALITY WENT DOWN") < summary.index("Overall")
+
+
+def test_a_rise_in_accuracy_with_a_broken_case_is_noted_but_not_called_a_drop():
+    # baseline gets a, d right; candidate gets b, c, d right but breaks a
+    answers = {"a": result("a", "media"), "b": result("b", "media"), "c": result("c", "grants"), "d": result("d", None)}
+
+    comparison = compare(baseline_report(), report(CASES, answers))
+    summary = comparison.summary()
+
+    assert not comparison.quality_went_down
+    assert "QUALITY WENT DOWN" not in summary
+    assert "Accuracy is up (50.0% -> 75.0%), but 1 previously correct case is now wrong (listed below)." in summary
+
+
+def test_an_improvement_with_nothing_broken_is_a_one_line_result():
+    answers = {
+        "a": result("a", "grants"),
+        "b": result("b", "media"),
+        "c": result("c", "grants"),
+        "d": result("d", None),
+    }
+
+    summary = compare(baseline_report(), report(CASES, answers)).summary()
+
+    assert "Accuracy is up (50.0% -> 100.0%). 2 cases fixed, none broke." in summary
+    assert "QUALITY WENT DOWN" not in summary
+
+
+def test_identical_reports_say_accuracy_is_unchanged():
+    summary = compare(baseline_report(), baseline_report()).summary()
+
+    assert "Accuracy is unchanged (50.0% -> 50.0%). 0 cases fixed, none broke." in summary
+
+
+def test_nothing_compared_gives_no_verdict():
+    other = report([case("z", "grants")], {"z": result("z", "grants")})
+
+    comparison = compare(baseline_report(), other)
+
+    assert not comparison.quality_went_down
+    assert "Accuracy is" not in comparison.summary()
