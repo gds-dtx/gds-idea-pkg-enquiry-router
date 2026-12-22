@@ -3,8 +3,9 @@
 Routes an enquiry (a parliamentary question or a letter) to the one team in an address book
 that should answer it, and scores routing accuracy against a labelled set of examples.
 
-Work in progress: the package has the models, the router, address book checks, evaluation and
-comparison. The command line is still to come. See [docs/plan.md](docs/plan.md).
+Work in progress: the package can route, check an address book, evaluate and compare, from Python or
+the command line. It is installed from this repository for now, not from a package index. See
+[docs/plan.md](docs/plan.md).
 
 ## Prerequisites
 
@@ -127,6 +128,31 @@ For CSV:
 - An empty cell means "not given".
 - Row numbers are spreadsheet row numbers, so the header is row 1. Blank rows are skipped.
 - A CSV has no place for the organisation, so pass `organisation=` if you want one recorded.
+
+## Command line
+
+Everything above is also available as the `enquiry-router` command (or `python -m enquiry_router`). `enquiry-router --help` lists the commands, and each takes `--help`.
+
+```bash
+enquiry-router validate address_book.csv
+enquiry-router evaluate address_book.json eval_cases.jsonl
+enquiry-router compare baseline.json candidate.json
+```
+
+| Command | What it does | Exit code |
+|---|---|---|
+| `validate ADDRESS_BOOK` | Checks a `.json` or `.csv` address book and lists every problem. `--organisation` is for CSV files. | 0 if valid, 1 if there are problems |
+| `evaluate ADDRESS_BOOK EVAL_CASES` | Checks both files, then routes every case, prints the scores and saves a report. Nothing is sent to the model if either file has problems. | 0 when the run completes, however the scores look. 1 if the inputs are bad or AWS fails |
+| `compare BASELINE CANDIDATE` | Compares two saved reports. If quality went down, the output starts with a clear warning. | 0 whenever the comparison runs |
+
+Options for `evaluate`:
+
+- `-o, --output PATH`: where to save the report. By default it is `eval-report-<date>-<time>.json` in the current folder. It will not overwrite an existing report unless you add `--force`, and it checks this before calling the model.
+- `--concurrency N`: cases routed at once (default 5).
+- `--run-by NAME`: who ran it, saved in the report (default: your login name).
+- `--model-id`, `--region`, `--retries`: change the [settings](#settings) for that run only.
+
+A usage mistake, such as a missing file or an out-of-range option, exits with 2.
 
 ## Try it
 

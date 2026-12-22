@@ -7,11 +7,15 @@ authors = [
 ]
 requires-python = ">=3.11"
 dependencies = [
+    "click>=8.5.1",
     "pydantic>=2.14.4",
     "pydantic-ai-slim[bedrock]>=2.83.0",
     "pydantic-settings>=2.16.4",
 ]
 dynamic = ["version"]
+
+[project.scripts]
+enquiry-router = "enquiry_router.cli:main"
 
 [build-system]
 requires = ["hatchling", "hatch-vcs"]
